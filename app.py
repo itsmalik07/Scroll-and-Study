@@ -44,6 +44,8 @@ def create_app(config=None):
 
     from blueprints.cards import bp as cards_bp
     app.register_blueprint(cards_bp)
+    from blueprints.feed import bp as feed_bp
+    app.register_blueprint(feed_bp)
 
     with app.app_context():
         db.create_all()

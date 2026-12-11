@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block head %}
+<title>Manage Videos</title>
+{% endblock %}
+
+{% block body %}
+
+<h2>Videos</h2>
+
+<form method="POST">
+<input name="url" placeholder="YouTube link or video id" size="40" required>
+<br>
+<input name="title" placeholder="Title (optional)" size="40">
+<input name="topic" placeholder="Topic (optional)" size="20">
+<br>
+<button type="submit">Add video</button>
+</form>
+
+{% for v in videos %}
+<div class="card">
+<img src="https://img.youtube.com/vi/{{ v.source_id }}/mqdefault.jpg" alt="" width="160">
+<p class="question">{{ v.title or v.source_id }}</p>
+{% if v.topic %}<p>{{ v.topic }}</p>{% endif %}
+<form method="POST" action="{{ url_for('feed.delete_video', video_id=v.id) }}">
+<button type="submit">Remove</button>
+</form>
+</div>
+{% else %}
+<p>No videos yet. Paste a YouTube Shorts or video link above.</p>
+{% endfor %}
+
+<a href="{{ url_for('feed.feed') }}"><button>Open Feed</button></a>
+<a href="{{ url_for('cards.index') }}"><button>Back</button></a>
+
+{% endblock %}

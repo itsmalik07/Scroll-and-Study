@@ -62,3 +62,13 @@ class ReviewLog(db.Model):
     grade = db.Column(db.Integer, nullable=False)  # 0 again, 1 hard, 2 good, 3 easy
     response_ms = db.Column(db.Integer)
     source = db.Column(db.String(20), default="feed")  # feed | focus
+
+
+class Video(db.Model):
+    """A curated video. source_type lets uploaded files join later behind the same player interface."""
+    id = db.Column(db.Integer, primary_key=True)
+    source_type = db.Column(db.String(20), default="youtube", nullable=False)
+    source_id = db.Column(db.String(64), nullable=False)  # YouTube video id
+    title = db.Column(db.String(200), default="", nullable=False)
+    topic = db.Column(db.String(80), default="", nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
