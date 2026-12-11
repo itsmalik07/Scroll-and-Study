@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from app import create_app
@@ -23,7 +25,8 @@ def add(client, q, a):
 
 
 def test_parse_json_and_fenced():
-    assert parse_cards('```json\n[{"question":"Q","answer":"A"}]\n```') == [{"question": "Q", "answer": "A"}]
+    assert parse_cards('```json\n[{"question":"Q","answer":"A"}]\n```') == [
+        {"question": "Q", "answer": "A", "type": "flip", "choices": None, "tags": ""}]
 
 
 def test_parse_legacy_format():
@@ -250,3 +253,42 @@ def test_concurrent_duplicate_store_is_ignored(client, monkeypatch):
     monkeypatch.setattr(shorts, "_store", lambda entries, topic="": db.session.add(Video(source_id="a" * 11)) or 1)
     shorts.refresh_channels([CH], fetcher=lambda c: [])  # must not raise
     assert Video.query.count() == 1
+
+
+def test_parse_typed_and_choice_cards():
+    raw = ('[{"question":"q","answer":"b","type":"choice","choices":["a","b","c"],"tags":"x"},'
+           '{"question":"q2","answer":"b","type":"choice","choices":["a","c"]},'
+           '{"question":"q3","answer":"z","type":"typed"}]')
+    c1, c2, c3 = parse_cards(raw)
+    assert (c1["type"], c1["choices"], c1["tags"]) == ("choice", ["a", "b", "c"], "x")
+    assert c2["type"] == "flip"  # answer missing from choices -> plain flip
+    assert c3["type"] == "typed"
+
+
+def test_export_import_roundtrip_and_filters(client):
+    rows = [{"deck": "Bio", "type": "choice", "question": "q1", "answer": "a", "choices": ["a", "b"], "tags": "cell"},
+            {"deck": "Chem", "question": "q2", "answer": "a2"}]
+    import io
+    client.post("/import", data={"file": (io.BytesIO(json.dumps(rows).encode()), "c.json")})
+    client.post("/import", data={"file": (io.BytesIO(json.dumps(rows).encode()), "c.json")})  # dupes skipped
+    assert Card.query.count() == 2
+    out = client.get("/export.json").get_json()
+    assert {r["deck"] for r in out} == {"Bio", "Chem"} and out[0]["choices"] == ["a", "b"]
+    assert b"q2" not in client.get("/?q=cell").data
+    bio = Card.query.filter_by(question="q1").one().deck_id
+    assert b"q2" not in client.get(f"/?deck={bio}").data
+    client.post(f"/decks/{bio}/delete")
+    assert Card.query.count() == 1
+
+
+def test_bad_import_flashes(client):
+    import io
+    r = client.post("/import", data={"file": (io.BytesIO(b"nope"), "c.json")}, follow_redirects=True)
+    assert b"JSON file" in r.data
+
+
+def test_next_card_includes_type_and_choices(client):
+    from blueprints.cards import add_cards, default_deck
+    add_cards([{"question": "q", "answer": "a", "type": "choice", "choices": ["a", "b"], "tags": ""}], default_deck())
+    card = client.get("/api/next-card").get_json()["card"]
+    assert card["type"] == "choice" and card["choices"] == ["a", "b"]

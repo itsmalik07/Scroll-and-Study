@@ -8,7 +8,10 @@ MODEL_NAME = "gemini-2.5-flash-lite"
 TIMEOUT_SECONDS = 30
 
 PROMPT = """Turn the following text into flashcards.
-Return a JSON array of objects, each with a "question" and an "answer" string.
+Return a JSON array of objects, each with a "question" and an "answer" string,
+a "type" ("flip" by default; "choice" for multiple choice; "typed" when the answer is a short word or phrase),
+and a "tags" string (comma separated, optional).
+For "choice" cards also give "choices": 4 strings, one of which is exactly the answer.
 Return only the JSON.
 
 Text:
@@ -20,6 +23,23 @@ class GenerationError(Exception):
     pass
 
 
+def clean_card(item):
+    q = str(item.get("question", "")).strip()
+    a = str(item.get("answer", "")).strip()
+    if not (q and a):
+        return None
+    card = {"question": q, "answer": a, "type": "flip", "choices": None,
+            "tags": str(item.get("tags") or "").strip()}
+    choices = item.get("choices")
+    if item.get("type") == "choice" and isinstance(choices, list):
+        choices = [str(c).strip() for c in choices if str(c).strip()]
+        if a in choices and len(set(choices)) >= 2:
+            card.update(type="choice", choices=list(dict.fromkeys(choices)))
+    elif item.get("type") == "typed":
+        card["type"] = "typed"
+    return card
+
+
 def parse_cards(raw):
     """Parse model output into [{'question','answer'}]. Accepts JSON, or the
     older 'Question: ... Answer: ...' format as a fallback."""
@@ -29,13 +49,7 @@ def parse_cards(raw):
         data = json.loads(raw)
         if isinstance(data, dict):
             data = data.get("cards", [])
-        out = []
-        for item in data:
-            q = str(item.get("question", "")).strip()
-            a = str(item.get("answer", "")).strip()
-            if q and a:
-                out.append({"question": q, "answer": a})
-        return out
+        return [c for c in map(clean_card, data) if c]
     except (ValueError, AttributeError, TypeError):
         pass
 
@@ -43,9 +57,9 @@ def parse_cards(raw):
     for chunk in raw.split("Question:"):
         if "Answer:" in chunk:
             q, _, a = chunk.partition("Answer:")
-            q, a = q.strip(), a.strip()
-            if q and a:
-                out.append({"question": q, "answer": a})
+            card = clean_card({"question": q, "answer": a})
+            if card:
+                out.append(card)
     return out
 
 

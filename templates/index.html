@@ -23,6 +23,11 @@
     placeholder="Type something...">
 </textarea>
 
+<br>
+
+<input name="deck" list="deck-names" placeholder="Deck (blank = first deck)">
+<datalist id="deck-names">{% for d in decks %}<option value="{{ d.name }}">{% endfor %}</datalist>
+
 <br><br>
 
 <button type="submit">Add question</button>
@@ -40,6 +45,27 @@
 <a href="{{ url_for('cards.focus') }}">
 <button>Focus Mode</button>
 </a>
+
+<form method="GET">
+<select name="deck">
+<option value="">All decks</option>
+{% for d in decks %}<option value="{{ d.id }}" {{ 'selected' if d.id == deck_id }}>{{ d.name }}</option>{% endfor %}
+</select>
+<input name="q" value="{{ q }}" placeholder="Search cards or tags">
+<button type="submit">Filter</button>
+</form>
+
+{% if deck_id %}
+<form method="POST" action="{{ url_for('cards.delete_deck', deck_id=deck_id) }}" onsubmit="return confirm('Delete this deck and all its cards?')">
+<button type="submit">Delete this deck</button>
+</form>
+{% endif %}
+
+<form method="POST" action="{{ url_for('cards.import_cards') }}" enctype="multipart/form-data">
+<input type="file" name="file" accept=".json" required>
+<button type="submit">Import JSON</button>
+<a href="{{ url_for('cards.export') }}">Export JSON</a>
+</form>
 
 <!--this will show flashcard into website-->
 {% if flashcards %}

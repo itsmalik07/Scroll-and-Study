@@ -10,7 +10,8 @@
   const SNOOZE_S = 60;
 
   const $ = (sel) => overlay.querySelector(sel);
-  const buttons = () => Array.from(overlay.querySelectorAll("button:not([hidden])"));
+  const buttons = () => Array.from(overlay.querySelectorAll("button, input")).filter((el) => el.offsetParent !== null);
+  const norm = (t) => t.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
   const asked = [];
   let watched = 0, target = rand(), streak = 0, open = false, shownAt = 0, card = null, lastTick = null;
 
@@ -41,13 +42,40 @@
     $("#quiz-q").textContent = card.question;
     $("#quiz-a").textContent = card.answer;
     $("#quiz-answer").hidden = true;
-    $("#quiz-reveal").hidden = false;
-    $("#quiz-grades").hidden = true;
+    $("#quiz-grades").hidden = $("#quiz-next").hidden = $("#quiz-typed").hidden = $("#quiz-choices").hidden = true;
+    $("#quiz-reveal").hidden = card.type !== "flip";
+    $("#quiz-result").textContent = "";
+    if (card.type === "choice") {
+      const box = $("#quiz-choices");
+      box.replaceChildren(...card.choices.slice().sort(() => Math.random() - 0.5).map((c) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = c;
+        return b;
+      }));
+      box.hidden = false;
+    } else if (card.type === "typed") {
+      $("#quiz-input").value = "";
+      $("#quiz-typed").hidden = false;
+    }
     overlay.hidden = false;
     Feed.pause("quiz");
     shownAt = performance.now();
-    $("#quiz-reveal").focus();
+    (buttons().find((el) => el.id !== "quiz-skip") || $("#quiz-skip")).focus();
   }
+
+  // choice/typed cards grade themselves: show the verdict and answer, then Continue posts it.
+  let pending = 0;
+  function judge(correct) {
+    pending = correct ? 2 : 0;
+    $("#quiz-choices").hidden = $("#quiz-typed").hidden = true;
+    $("#quiz-result").textContent = correct ? "Correct" : "Not quite";
+    $("#quiz-answer").hidden = false;
+    $("#quiz-next").hidden = false;
+    $("#quiz-next").focus();
+  }
+  $("#quiz-choices").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") judge(e.target.textContent === card.answer); });
+  $("#quiz-typed").addEventListener("submit", (e) => { e.preventDefault(); judge(norm($("#quiz-input").value) === norm(card.answer)); });
+  $("#quiz-next").addEventListener("click", () => submit(pending));
 
   function close(nextGap) {
     overlay.hidden = true;
@@ -63,15 +91,17 @@
   });
 
   $("#quiz-grades").addEventListener("click", (e) => {
-    const grade = e.target.dataset.grade;
-    if (grade === undefined) return;
+    if (e.target.dataset.grade !== undefined) submit(Number(e.target.dataset.grade));
+  });
+
+  function submit(grade) {
     fetch("/api/review", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ card_id: card.id, grade: Number(grade), response_ms: Math.round(performance.now() - shownAt) }),
+      body: JSON.stringify({ card_id: card.id, grade, response_ms: Math.round(performance.now() - shownAt) }),
     }).catch(() => {});  // shortcut: a failed review POST is dropped, add a retry queue if offline use matters
     streak = grade >= 2 ? streak + 1 : 0;
     close(gap());
-  });
+  }
 
   const snooze = () => { if (open) close(SNOOZE_S); };  // shortcut: snoozes aren't logged yet, add with analytics (phase 4)
   $("#quiz-skip").addEventListener("click", snooze);

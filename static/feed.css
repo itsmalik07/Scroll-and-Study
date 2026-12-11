@@ -83,6 +83,8 @@ html, body.feed-body { margin: 0; height: 100%; background: #000; color: #fff; f
 .quiz-a { margin: 0 0 16px; padding-top: 12px; border-top: 1px solid #444; color: #9fe0a8; }
 .quiz-card button { margin: 4px; padding: 10px 16px; border: 0; border-radius: 8px; background: #3a3a3c; color: #fff; font-size: 1em; cursor: pointer; }
 .quiz-card button:focus-visible { outline: 2px solid #fff; }
+.quiz-choices button { display: block; width: 100%; margin: 6px 0; }
+.quiz-card input { width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 8px; border-radius: 8px; border: 1px solid #555; background: #2c2c2e; color: #fff; font-size: 1em; }
 .quiz-skip { display: block; margin: 12px auto 0 !important; background: transparent !important; opacity: .6; font-size: .85em !important; }
 @keyframes quiz-in { from { opacity: 0; transform: scale(.95); } }
 @media (prefers-reduced-motion: reduce) { .quiz-card { animation: none; } }

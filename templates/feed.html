@@ -38,6 +38,10 @@
   <div class="quiz-card">
     <p class="quiz-q" id="quiz-q"></p>
     <p class="quiz-a" id="quiz-answer" hidden><span id="quiz-a"></span></p>
+    <div class="quiz-choices" id="quiz-choices" hidden></div>
+    <form id="quiz-typed" hidden><input id="quiz-input" autocomplete="off" aria-label="Your answer"><button>Check</button></form>
+    <p id="quiz-result" aria-live="polite"></p>
+    <button type="button" id="quiz-next" hidden>Continue</button>
     <button type="button" id="quiz-reveal">Show answer</button>
     <div class="quiz-grades" id="quiz-grades" hidden>
       <button type="button" data-grade="0">Again</button>

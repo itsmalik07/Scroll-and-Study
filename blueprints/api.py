@@ -12,7 +12,8 @@ def next_card():
     card = srs.next_card(exclude) or srs.next_card()  # all excluded -> allow a repeat
     if not card:
         return jsonify(card=None)
-    return jsonify(card={"id": card.id, "question": card.question, "answer": card.answer})
+    return jsonify(card={"id": card.id, "type": card.type, "choices": card.choices,
+                               "question": card.question, "answer": card.answer})
 
 
 @bp.route("/review", methods=["POST"])
