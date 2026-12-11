@@ -1,4 +1,4 @@
-:root { --feed-w: 420px; }
+:root { --feed-w: min(100vw, calc(100dvh * 9 / 16)); }
 
 html, body.feed-body { margin: 0; height: 100%; background: #000; color: #fff; font-family: sans-serif; display: block; }
 
@@ -14,7 +14,8 @@ html, body.feed-body { margin: 0; height: 100%; background: #000; color: #fff; f
 .slide {
     position: relative;
     height: 100dvh;
-    width: min(100vw, calc(100dvh * 9 / 16), var(--feed-w));
+    width: var(--feed-w);
+    aspect-ratio: 9 / 16;
     margin: 0 auto;
     scroll-snap-align: start;
     scroll-snap-stop: always;
@@ -22,7 +23,9 @@ html, body.feed-body { margin: 0; height: 100%; background: #000; color: #fff; f
     overflow: hidden;
 }
 
-.thumb, .mount, .mount iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.thumb, .mount { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* Oversize the iframe so YouTube's own title bar (top) and Shorts/title strip (bottom) fall outside the clipped slide. */
+.mount iframe { position: absolute; left: 0; top: -64px; width: 100%; height: calc(100% + 64px + 96px); border: 0; }
 .thumb { object-fit: cover; }
 .mount iframe { pointer-events: none; }
 
@@ -31,11 +34,12 @@ html, body.feed-body { margin: 0; height: 100%; background: #000; color: #fff; f
 
 .pause-icon {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(.8);
-    font-size: 64px; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+    width: 112px; height: 112px; border-radius: 50%; background: #1c1c1e; display: flex; align-items: center; justify-content: center; /* solid, so it masks YouTube's own paused play button */
+    font-size: 56px; opacity: 0; z-index: 2; pointer-events: none; transition: opacity .15s, transform .15s;
 }
 .slide.user-paused .pause-icon { opacity: .85; transform: translate(-50%, -50%) scale(1); }
 
-.caption { position: absolute; left: 12px; right: 64px; bottom: 44px; text-shadow: 0 1px 4px #000; pointer-events: none; }
+.caption { position: absolute; left: 12px; right: 64px; bottom: 44px; z-index: 1; text-shadow: 0 1px 4px #000; pointer-events: none; }
 .caption span { opacity: .8; font-size: .85em; }
 
 .scrub {
@@ -54,22 +58,23 @@ html, body.feed-body { margin: 0; height: 100%; background: #000; color: #fff; f
 .feed-audio {
     position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 5;
     display: flex; align-items: center; gap: 8px;
-    padding: 0 0 0 12px; border-radius: 20px; background: rgba(0, 0, 0, .5);
+    border-radius: 20px; background: rgba(0, 0, 0, .5);
 }
-.feed-audio input { width: 90px; margin: 0; accent-color: #fff; cursor: pointer; }
+.feed-audio input { width: 0; opacity: 0; margin: 0; accent-color: #fff; cursor: pointer; transition: width .2s, opacity .2s, margin .2s; }
+.feed-audio:hover input, .feed-audio:focus-within input { width: 90px; opacity: 1; margin-left: 12px; }
 .feed-audio .feed-mute { background: transparent; }
 .feed-mute:hover { background: rgba(0, 0, 0, .7); }
 
 @media (min-width: 600px) {
-    .feed-back { left: calc(50% - var(--feed-w) / 2 - 52px); }
-    .feed-audio { right: calc(50% - var(--feed-w) / 2 - 172px); }
+    .feed-back { left: max(12px, calc(50% - var(--feed-w) / 2 - 52px)); }
+    .feed-audio { right: max(12px, calc(50% - var(--feed-w) / 2 - 52px)); }
 }
 
 .feed-empty { height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 .feed-empty a { color: #8ab4ff; }
 
 @media (prefers-reduced-motion: reduce) {
-    .pause-icon { transition: none; }
+    .pause-icon, .feed-audio input { transition: none; }
     .feed { scroll-behavior: auto; }
 }
 
