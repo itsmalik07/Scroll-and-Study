@@ -16,6 +16,23 @@ href="{{ url_for('static', filename='Main.css') }}">
 
 
 
+
+    
+
+<body align="center">
+
+<header></header>
+
+{% with messages = get_flashed_messages() %}{% for m in messages %}<p class="flash">{{ m }}</p>{% endfor %}{% endwith %}
+
+<main>
+{% block body %}{% endblock %}
+</main>
+
+<footer>
+    <p>This project is just for Fun.</p>
+</footer>
+
 <script>
 
     function toggleAnswer(button) {
@@ -35,20 +52,6 @@ href="{{ url_for('static', filename='Main.css') }}">
     }
     
     </script>
-
-    
-
-<body align="center">
-
-<header></header>
-
-<main>
-{% block body %}{% endblock %}
-</main>
-
-<footer>
-    <p>This project is just for Fun.</p>
-</footer>
 
 </body>
 

@@ -1,0 +1,29 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Run
+
+Flask app with an app factory (`app.py: create_app`). Dependencies are in `requirements.txt`.
+
+- Activate the virtualenv (PowerShell): `.\env\Scripts\Activate.ps1`
+- Start the dev server: `python app.py` (debug mode, http://127.0.0.1:5000)
+- Run the tests: `python -m pytest -q`
+- Needs a `.env` with `GEMINI_API_KEY=...` (see `.env.example`). Generation fails with a flashed message if it is missing. The app itself starts without it.
+
+## Architecture
+
+- **Storage is SQLite** (`instance/data.db`, via Flask-SQLAlchemy). Models are in `models.py`: `User` (single local user), `Deck`, `Card`, `CardState` (SM-2 fields), `ReviewLog`, `StudySession`. Tables are created with `db.create_all()` at startup. There are no migrations yet.
+- On first start with an empty `cards` table, `import_legacy_json()` loads `flashcards.json` once. The file is gitignored and is no longer written.
+- **Routes** are in `blueprints/cards.py`: `/` (list and generate), `POST /delete/<id>`, `/edit/<id>`, `/focus`. Templates in `templates/` extend `base.html`. Styling is `static/Main.css`.
+- **Card generation** is in `services/generation.py`. It asks Gemini (`gemini-2.5-flash-lite`) for a JSON array and falls back to parsing `Question:`/`Answer:` text. Duplicates are skipped by normalised question text.
+- `tests/` uses an in-memory SQLite database (`create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://"})`).
+
+## Roadmap
+
+The phased plan (video feed, quiz interruption engine, spaced repetition, analytics) is at `C:\Users\bdonm\.claude\plans\pasted-content-id-a587-i-have-silly-hanrahan-of-439dc715-91a1-4365-9ab4-698dfe2989fc.md`. Phase 0 (storage and structure) is done. The video feed and quiz overlay don't exist yet.
+
+## Gotchas
+
+- `google-generativeai` is deprecated upstream (the import prints a FutureWarning). Migrate to `google.genai` before relying on it long-term.
+- `instance/data.db` is tracked in git. Running the app modifies it.

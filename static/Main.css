@@ -49,3 +49,10 @@ button:hover {
 
     background-color: #ddd;
 }
+.flash {
+    background: #fff3cd;
+    padding: 8px;
+    margin: 8px auto;
+    max-width: 480px;
+    border-radius: 6px;
+}

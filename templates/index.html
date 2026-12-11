@@ -29,7 +29,7 @@
 
 </form>
 
-<a href="{{ url_for('focus') }}">
+<a href="{{ url_for('cards.focus') }}">
 <button>Focus Mode</button>
 </a>
 
@@ -54,11 +54,11 @@ Show Answer
 
 <br><br>
 
-<a href="{{ url_for('delete', card_id=card.id) }}">
-<button>Delete</button>
-</a>
+<form method="POST" action="{{ url_for('cards.delete', card_id=card.id) }}" style="display:inline">
+<button type="submit">Delete</button>
+</form>
 
-<a href="{{ url_for('edit', card_id=card.id) }}">
+<a href="{{ url_for('cards.edit', card_id=card.id) }}">
 <button>Edit</button>
 </a>
 
