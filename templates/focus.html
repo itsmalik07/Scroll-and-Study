@@ -39,6 +39,8 @@ Show Answer
 
 {% endfor %}
 
+{% else %}
+<p class="empty">No cards to focus on yet.</p>
 {% endif %}
 
 <a href="{{ url_for('cards.index') }}">

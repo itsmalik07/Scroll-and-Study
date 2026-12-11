@@ -3,7 +3,7 @@ import logging
 import os
 
 from dotenv import load_dotenv
-from flask import Flask, abort, request
+from flask import Flask, abort, render_template, request
 
 from models import Card, CardState, Deck, User, db
 
@@ -66,6 +66,15 @@ def create_app(config=None):
         origin = request.headers.get("Origin")
         if request.method == "POST" and origin and origin != request.host_url.rstrip("/"):
             abort(403)
+
+    @app.errorhandler(404)
+    @app.errorhandler(403)
+    @app.errorhandler(500)
+    def error_page(e):
+        code = getattr(e, "code", 500)
+        if request.path.startswith("/api/"):
+            return {"error": getattr(e, "name", "Server Error")}, code
+        return render_template("error.html", code=code, name=getattr(e, "name", "Server Error")), code
 
     from blueprints.cards import bp as cards_bp
     app.register_blueprint(cards_bp)

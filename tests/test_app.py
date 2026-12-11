@@ -366,3 +366,13 @@ def test_generation_rate_limit_and_cache(monkeypatch):
         except generation.GenerationError: pass
     assert len(calls) == generation.MAX_CALLS_PER_MINUTE
     generation._calls.clear(); generation._cache.clear()
+
+
+def test_error_pages(client):
+    r = client.get("/nope")
+    assert r.status_code == 404 and b"Back to Main Page" in r.data
+    assert client.get("/api/nope").get_json() == {"error": "Not Found"}
+
+
+def test_empty_cards_message(client):
+    assert b"No cards yet" in client.get("/").data

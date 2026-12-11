@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block head %}<title>{{ code }} - Scroll & Study</title>{% endblock %}
+{% block body %}
+<h1>{{ code }}</h1>
+<p>{{ name }}</p>
+<a href="{{ url_for('cards.index') }}"><button>Back to Main Page</button></a>
+{% endblock %}
