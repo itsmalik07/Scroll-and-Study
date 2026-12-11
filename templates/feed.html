@@ -9,7 +9,10 @@
 <body class="feed-body">
 
 <a class="feed-back" href="{{ url_for('cards.index') }}" aria-label="Back to cards">&larr;</a>
-<button class="feed-mute" id="mute-btn" type="button" aria-label="Unmute">&#128263;</button>
+<div class="feed-audio">
+  <input id="volume" type="range" min="0" max="100" value="100" aria-label="Volume">
+  <button class="feed-mute" id="mute-btn" type="button" aria-label="Unmute">&#128263;</button>
+</div>
 
 {% if videos %}
 <div class="feed" id="feed">
@@ -19,7 +22,7 @@
     <div class="mount"></div>
     <button class="tap" type="button" aria-label="Play or pause"></button>
     <div class="pause-icon" aria-hidden="true">&#9654;</div>
-    <div class="caption">{{ v.title }}{% if v.topic %} <span>#{{ v.topic }}</span>{% endif %}</div>
+    <div class="caption">{{ v.title }}{% if v.channel_title %} <span>{{ v.channel_title }}</span>{% endif %}{% if v.topic %} <span>#{{ v.topic }}</span>{% endif %}</div>
     <input class="scrub" type="range" min="0" max="1000" value="0" aria-label="Seek">
   </section>
   {% endfor %}

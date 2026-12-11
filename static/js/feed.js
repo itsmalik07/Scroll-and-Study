@@ -14,6 +14,7 @@
   const reasons = new Set();   // why playback is currently held: user | hidden | quiz | ...
   let active = -1;
   let muted = true;            // browsers only allow muted autoplay until a user gesture
+  let volume = 100;            // 0-100, remembered across mute toggles
   let scrubbing = false;
 
   // ---- YouTube API loading -------------------------------------------------
@@ -46,6 +47,7 @@
         events: {
           onReady: () => {
             entry.ready = true;
+            entry.player.setVolume(volume);
             muted ? entry.player.mute() : entry.player.unMute();
             slide.querySelector(".thumb").style.visibility = "hidden";
             applyPlayback();
@@ -53,6 +55,8 @@
           onStateChange: (e) => {
             if (i === active && e.data === YT.PlayerState.ENDED) onEnded(i);
           },
+          // 2 bad id, 5 html5 error, 100 removed/private, 101/150 embedding disabled by the owner
+          onError: () => { if (i === active) skipToNext(i); },
         },
       });
     });
@@ -98,11 +102,17 @@
     window.dispatchEvent(new CustomEvent("feed:active", { detail: { index: i, videoId: slides[i].dataset.videoId } }));
   }
 
+  // Shorts loop until the user scrolls away. Looping is done here rather than with the loop=1
+  // player param so that "video finished" is always reported (the quiz engine can use it).
   function onEnded(i) {
     window.dispatchEvent(new CustomEvent("feed:ended", { detail: { index: i, videoId: slides[i].dataset.videoId } }));
+    const e = players.get(i);
+    if (e && e.ready) { e.player.seekTo(0, true); if (!reasons.size) e.player.playVideo(); }
+  }
+
+  function skipToNext(i) {
     const next = slides[i + 1];
     if (next) next.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    else { const e = players.get(i); if (e && e.ready) { e.player.seekTo(0, true); e.player.playVideo(); } }
   }
 
   // ---- Which slide is on screen --------------------------------------------
@@ -136,12 +146,27 @@
     muteBtn.innerHTML = muted ? "&#128263;" : "&#128266;";
     muteBtn.setAttribute("aria-label", muted ? "Unmute" : "Mute");
   }
+  const volumeSlider = document.getElementById("volume");
+  function applyAudio() {
+    players.forEach((e) => {
+      if (!e.ready) return;
+      e.player.setVolume(volume);
+      muted ? e.player.mute() : e.player.unMute();
+    });
+    volumeSlider.value = muted ? 0 : volume;
+    renderMute();
+  }
   muteBtn.addEventListener("click", () => {
     muted = !muted;
-    players.forEach((e) => { if (e.ready) muted ? e.player.mute() : e.player.unMute(); });
-    renderMute();
+    if (!muted && volume === 0) volume = 50;  // unmuting from zero should be audible
+    applyAudio();
   });
-  renderMute();
+  volumeSlider.addEventListener("input", () => {
+    volume = Number(volumeSlider.value);
+    muted = volume === 0;
+    applyAudio();
+  });
+  applyAudio();
 
   // ---- Time updates (also drives the quiz trigger engine) ------------------
   setInterval(() => {
@@ -156,7 +181,9 @@
     }));
   }, TICK_MS);
 
-  window.Feed = { pause, resume, get active() { return active; }, get paused() { return reasons.size > 0; } };
+  // Imperative controls for the active video. pause()/play() use the "api" hold; the quiz engine
+  // uses pause("quiz")/resume("quiz") so it never fights with a user tap-to-pause.
+  window.Feed = { pause, resume, play: (reason) => resume(reason), get active() { return active; }, get paused() { return reasons.size > 0; } };
 
   // Keep the initial position at the top and start playback of slide 0.
   setActive(0);

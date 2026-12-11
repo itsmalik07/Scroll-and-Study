@@ -30,6 +30,16 @@ def import_legacy_json(path=LEGACY_JSON):
     return len(seen)
 
 
+def add_missing_columns():
+    """create_all() never alters existing tables; add Video columns introduced after first release."""
+    from sqlalchemy import inspect, text
+    existing = {c["name"] for c in inspect(db.engine).get_columns("video")}
+    for name in ("channel_id", "channel_title"):
+        if name not in existing:
+            db.session.execute(text(f"ALTER TABLE video ADD COLUMN {name} VARCHAR NOT NULL DEFAULT ''"))
+    db.session.commit()
+
+
 def create_app(config=None):
     load_dotenv()
     app = Flask(__name__)
@@ -49,6 +59,7 @@ def create_app(config=None):
 
     with app.app_context():
         db.create_all()
+        add_missing_columns()
         if User.query.first() is None:
             db.session.add(User(id=1))
             db.session.commit()

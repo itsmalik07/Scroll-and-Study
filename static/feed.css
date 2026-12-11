@@ -44,18 +44,25 @@ html, body.feed-body { margin: 0; height: 100%; background: #000; color: #fff; f
 }
 
 .feed-back, .feed-mute {
-    position: fixed; top: max(12px, env(safe-area-inset-top)); z-index: 5;
+    z-index: 5;
     width: 40px; height: 40px; border-radius: 50%; border: 0;
     background: rgba(0, 0, 0, .5); color: #fff; font-size: 20px;
     display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer;
 }
-.feed-back { left: 12px; }
-.feed-mute { right: 12px; margin: 0; padding: 0; }
+.feed-back { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; }
+.feed-mute { margin: 0; padding: 0; flex: none; }
+.feed-audio {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 5;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 0 0 12px; border-radius: 20px; background: rgba(0, 0, 0, .5);
+}
+.feed-audio input { width: 90px; margin: 0; accent-color: #fff; cursor: pointer; }
+.feed-audio .feed-mute { background: transparent; }
 .feed-mute:hover { background: rgba(0, 0, 0, .7); }
 
 @media (min-width: 600px) {
     .feed-back { left: calc(50% - var(--feed-w) / 2 - 52px); }
-    .feed-mute { right: calc(50% - var(--feed-w) / 2 - 52px); }
+    .feed-audio { right: calc(50% - var(--feed-w) / 2 - 172px); }
 }
 
 .feed-empty { height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }

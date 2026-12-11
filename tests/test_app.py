@@ -1,7 +1,7 @@
 import pytest
 
 from app import create_app
-from models import Card, db
+from models import Card, Video, db
 from services.generation import parse_cards
 
 
@@ -102,3 +102,90 @@ def test_feed_renders_empty_and_with_videos(client):
     client.post("/videos", data={"url": "dQw4w9WgXcQ", "title": "Hello"})
     html = client.get("/feed").data
     assert b'data-video-id="dQw4w9WgXcQ"' in html and b"feed.js" in html
+
+
+# ---- Shorts fetching ----
+from services import shorts
+
+FEED_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+ <title>Short videos</title><author><name>Some Channel</name></author>
+ <entry><yt:videoId>AAAAAAAAAAA</yt:videoId><title>One</title></entry>
+ <entry><yt:videoId>BBBBBBBBBBB</yt:videoId><title>Two</title></entry>
+</feed>"""
+CH = "UCX6b17PVsYBQ0ip5gyeme-Q"
+
+
+def test_shorts_playlist_id():
+    assert shorts.shorts_playlist_id(CH) == "UUSHX6b17PVsYBQ0ip5gyeme-Q"
+    with pytest.raises(shorts.ShortsError):
+        shorts.shorts_playlist_id("nope")
+
+
+def test_parse_feed():
+    out = shorts.parse_feed(FEED_XML, CH)
+    assert [v["video_id"] for v in out] == ["AAAAAAAAAAA", "BBBBBBBBBBB"]
+    assert out[0]["channel_title"] == "Some Channel" and out[0]["title"] == "One"
+
+
+def test_refresh_caches_and_dedupes(client):
+    from models import Video
+    calls = []
+
+    def fake(ch):
+        calls.append(ch)
+        return shorts.parse_feed(FEED_XML, ch)
+
+    r1 = shorts.refresh_channels([CH], fetcher=fake)
+    r2 = shorts.refresh_channels([CH], fetcher=fake)          # fresh -> skipped, no call
+    r3 = shorts.refresh_channels([CH], force=True, fetcher=fake)  # forced, but nothing new
+    assert (r1["added"], r2["added"], r3["added"]) == (2, 0, 0)
+    assert r2["skipped"] == [CH] and len(calls) == 2
+    assert Video.query.count() == 2
+
+
+def test_refresh_reports_channel_errors_and_retries(client):
+    def boom(ch):
+        raise OSError("down")
+
+    r = shorts.refresh_channels([CH], fetcher=boom)
+    assert CH in r["errors"] and r["added"] == 0
+    # a failure must not count as fetched
+    assert shorts.refresh_channels([CH], fetcher=lambda c: shorts.parse_feed(FEED_XML, c))["added"] == 2
+
+
+def test_search_requires_key(client, monkeypatch):
+    monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
+    with pytest.raises(shorts.ShortsError):
+        shorts.refresh_search("physics")
+
+
+def test_search_stores_with_topic_and_caches(client, monkeypatch):
+    from models import Video
+    monkeypatch.setenv("YOUTUBE_API_KEY", "k")
+    fake = lambda q, k: [{"video_id": "CCCCCCCCCCC", "title": "t", "channel_id": "", "channel_title": "c"}]
+    assert shorts.refresh_search("Physics", fetcher=fake)["added"] == 1
+    assert shorts.refresh_search("physics", fetcher=fake)["skipped"]
+    assert Video.query.one().topic == "Physics"
+
+
+def test_refresh_endpoint_json_error(client):
+    r = client.post("/shorts/search", data={"q": ""}, headers={"Accept": "application/json"})
+    assert r.status_code == 400 and "error" in r.get_json()
+
+
+def test_video_delete_json_bulk_and_clear():
+    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://"})
+    with app.app_context():
+        db.session.add_all([Video(source_id=f"vid{i}", channel_title="Ch") for i in range(4)])
+        db.session.commit()
+        ids = [v.id for v in Video.query.order_by(Video.id)]
+    c = app.test_client()
+    assert c.get("/videos").status_code == 200
+    r = c.post(f"/videos/{ids[0]}/delete", headers={"Accept": "application/json"})
+    assert r.get_json() == {"deleted": [ids[0]]}
+    r = c.post("/videos/bulk-delete", json={"ids": ids[1:3]})
+    assert sorted(r.get_json()["deleted"]) == ids[1:3]
+    with app.app_context():
+        assert Video.query.count() == 1
+    assert c.post("/videos/clear").get_json() == {"deleted_count": 1}

@@ -71,4 +71,12 @@ class Video(db.Model):
     source_id = db.Column(db.String(64), nullable=False)  # YouTube video id
     title = db.Column(db.String(200), default="", nullable=False)
     topic = db.Column(db.String(80), default="", nullable=False)
+    channel_id = db.Column(db.String(40), default="", nullable=False)
+    channel_title = db.Column(db.String(120), default="", nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+
+
+class FetchLog(db.Model):
+    """When each remote source (channel or search) was last fetched, so we skip redundant calls."""
+    key = db.Column(db.String(200), primary_key=True)  # "channel:UC..." or "search:<query>"
+    fetched_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
