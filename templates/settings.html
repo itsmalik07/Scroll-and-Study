@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Settings</h1>
+<form method="post">
+<p><label>Quiz every <input type="number" name="quiz_min_s" value="{{ s.quiz_min_s }}" min="5" max="3600"> to
+<input type="number" name="quiz_max_s" value="{{ s.quiz_max_s }}" min="5" max="3600"> seconds of watching</label></p>
+<p><label>New cards per day <input type="number" name="new_per_day" value="{{ s.new_per_day }}" min="0" max="1000"></label></p>
+<p>Card types in quizzes:
+{% for t in types %}<label><input type="checkbox" name="types" value="{{ t }}" {{ "checked" if t in s.types }}> {{ t }}</label> {% endfor %}</p>
+<button>Save</button>
+</form>
+<p><a href="{{ url_for('cards.index') }}">Back</a></p>
+{% endblock %}

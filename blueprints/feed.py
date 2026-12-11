@@ -3,7 +3,7 @@ from flask import (Blueprint, current_app, flash, jsonify, redirect,
 from sqlalchemy import func
 
 from models import Video, db
-from services import shorts
+from services import settings, shorts
 from services.videos import parse_youtube_id
 
 FEED_SIZE = 50
@@ -16,7 +16,7 @@ def feed():
     if not current_app.config.get("TESTING"):
         shorts.refresh_channels()  # only hits the network for channels older than the cache TTL
     videos = Video.query.order_by(func.random()).limit(FEED_SIZE).all()
-    return render_template("feed.html", videos=videos)
+    return render_template("feed.html", videos=videos, quiz=settings.get())
 
 
 @bp.route("/videos", methods=["GET", "POST"])

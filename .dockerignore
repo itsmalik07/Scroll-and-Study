@@ -1,0 +1,5 @@
+env/
+instance/
+.env
+flashcards.json
+__pycache__/

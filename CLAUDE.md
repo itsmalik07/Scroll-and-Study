@@ -21,7 +21,7 @@ Flask app with an app factory (`app.py: create_app`). Dependencies are in `requi
 
 ## Roadmap
 
-The phased plan (video feed, quiz interruption engine, spaced repetition, analytics) is at `C:\Users\bdonm\.claude\plans\pasted-content-id-a587-i-have-silly-hanrahan-of-439dc715-91a1-4365-9ab4-698dfe2989fc.md`. Phases 0-4 are done (stats: `services/stats.py`, `/stats`; session tracking in quiz.js; storage, video feed, quiz overlay: `static/js/quiz.js`, `blueprints/api.py`, `services/srs.py`; card types flip/choice/typed, decks, search, JSON import/export). Phase 5 (settings, rate limits, production polish) is next.
+The phased plan (video feed, quiz interruption engine, spaced repetition, analytics) is at `C:\Users\bdonm\.claude\plans\pasted-content-id-a587-i-have-silly-hanrahan-of-439dc715-91a1-4365-9ab4-698dfe2989fc.md`. Phases 0-4 are done (stats: `services/stats.py`, `/stats`; session tracking in quiz.js; storage, video feed, quiz overlay: `static/js/quiz.js`, `blueprints/api.py`, `services/srs.py`; card types flip/choice/typed, decks, search, JSON import/export). Phase 5 is partly done: settings page (`/settings`, `services/settings.py`: quiz interval, daily new-card limit, card types), Gemini rate limit + cache, logging, Dockerfile/gunicorn. Left: dedicated error/empty states, optional auth/Postgres.
 
 ## Gotchas
 

@@ -80,3 +80,9 @@ class FetchLog(db.Model):
     """When each remote source (channel or search) was last fetched, so we skip redundant calls."""
     key = db.Column(db.String(200), primary_key=True)  # "channel:UC..." or "search:<query>"
     fetched_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class Setting(db.Model):
+    """User preferences as key/value text; defaults live in services/settings.py."""
+    key = db.Column(db.String(40), primary_key=True)
+    value = db.Column(db.String(200), nullable=False)

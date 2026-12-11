@@ -1,11 +1,18 @@
 import json
+import logging
 import os
 import re
+import time
+from collections import deque
 
 import google.generativeai as genai
 
 MODEL_NAME = "gemini-2.5-flash-lite"
 TIMEOUT_SECONDS = 30
+MAX_CALLS_PER_MINUTE = 5
+log = logging.getLogger(__name__)
+_calls = deque()  # shortcut: per-process state, so it is per gunicorn worker; use Redis if you scale out
+_cache = {}       # text -> cards; unbounded but small, restart clears it
 
 PROMPT = """Turn the following text into flashcards.
 Return a JSON array of objects, each with a "question" and an "answer" string,
@@ -64,9 +71,17 @@ def parse_cards(raw):
 
 
 def generate_cards(text):
+    if text in _cache:
+        return _cache[text]
+    now = time.monotonic()
+    while _calls and now - _calls[0] > 60:
+        _calls.popleft()
+    if len(_calls) >= MAX_CALLS_PER_MINUTE:
+        raise GenerationError("Too many requests; wait a minute and try again.")
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise GenerationError("GEMINI_API_KEY is not set.")
+    _calls.append(now)
     genai.configure(api_key=key)
     model = genai.GenerativeModel(
         MODEL_NAME,
@@ -79,7 +94,9 @@ def generate_cards(text):
         )
         cards = parse_cards(resp.text)
     except Exception as exc:  # network, quota, blocked response
+        log.warning("Gemini call failed: %s", exc)
         raise GenerationError(f"Card generation failed: {exc}") from exc
     if not cards:
         raise GenerationError("The model returned no usable cards.")
+    _cache[text] = cards
     return cards

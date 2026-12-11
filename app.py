@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -48,6 +49,7 @@ def add_missing_columns():
 
 def create_app(config=None):
     load_dotenv()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     app = Flask(__name__)
     app.config.update(
         SQLALCHEMY_DATABASE_URI="sqlite:///data.db",
@@ -73,6 +75,8 @@ def create_app(config=None):
     app.register_blueprint(api_bp)
     from blueprints.stats import bp as stats_bp
     app.register_blueprint(stats_bp)
+    from blueprints.settings import bp as settings_bp
+    app.register_blueprint(settings_bp)
 
     with app.app_context():
         db.create_all()

@@ -317,3 +317,52 @@ def test_session_and_stats_flow(client):
     assert (s["watch_seconds"], s["study_seconds"], s["sessions"]) == (120, 30, 1)
     assert sum(s["mastery"].values()) == 1
     assert client.get("/stats").status_code == 200
+
+
+def test_settings_validate_and_drive_next_card(client):
+    add(client, "q", "a")
+    assert b"Saved." in client.post("/settings", data={"quiz_min_s": 10, "quiz_max_s": 20, "new_per_day": 0,
+                                                       "types": ["flip"]}, follow_redirects=True).data
+    from services import settings
+    assert settings.get() == {"quiz_min_s": 10, "quiz_max_s": 20, "new_per_day": 0, "types": ["flip"]}
+    assert client.get("/api/next-card").get_json()["card"]["question"] == "q"  # random fallback still fires
+    assert b"min" in client.post("/settings", data={"quiz_min_s": 50, "quiz_max_s": 20, "new_per_day": 1,
+                                                    "types": ["flip"]}, follow_redirects=True).data
+    assert settings.get()["quiz_min_s"] == 10  # bad input not stored
+    client.post("/settings", data={"quiz_min_s": 10, "quiz_max_s": 20, "new_per_day": 1, "types": ["typed"]})
+    assert client.get("/api/next-card").get_json()["card"] is None  # flip card filtered out
+
+
+def test_new_card_limit(client):
+    from services import settings, srs
+    a, b = add(client, "q1", "a1"), add(client, "q2", "a2")
+    client.post("/settings", data={"quiz_min_s": 10, "quiz_max_s": 20, "new_per_day": 1, "types": ["flip"]})
+    client.post("/api/review", json={"card_id": a, "grade": 0})  # a is now "new today"
+    assert srs.new_today() == 1
+    from models import CardState
+    from datetime import timedelta
+    from models import utcnow
+    db.session.get(CardState, a).due = db.session.get(CardState, b).due = utcnow() - timedelta(hours=1)
+    db.session.commit()
+    assert srs.next_card().id == a  # b is new and the limit is spent
+
+
+def test_generation_rate_limit_and_cache(monkeypatch):
+    from services import generation
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    generation._calls.clear(); generation._cache.clear()
+    monkeypatch.setattr(generation.genai, "configure", lambda **k: None)
+    calls = []
+    class M:
+        def __init__(self, *a, **k): pass
+        def generate_content(self, *a, **k):
+            calls.append(1)
+            return type("R", (), {"text": '[{"question":"Q","answer":"A"}]'})()
+    monkeypatch.setattr(generation.genai, "GenerativeModel", M)
+    generation.generate_cards("t"); generation.generate_cards("t")
+    assert len(calls) == 1  # cached
+    for i in range(generation.MAX_CALLS_PER_MINUTE):
+        try: generation.generate_cards(f"x{i}")
+        except generation.GenerationError: pass
+    assert len(calls) == generation.MAX_CALLS_PER_MINUTE
+    generation._calls.clear(); generation._cache.clear()

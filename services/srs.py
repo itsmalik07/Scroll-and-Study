@@ -1,13 +1,24 @@
 from datetime import timedelta
 
 from models import Card, CardState, ReviewLog, db, utcnow
+from services import settings
 
 
 def next_card(exclude=()):
     """Most overdue card first; if nothing is due, a random card so the quiz still fires."""
-    q = Card.query.join(CardState).filter(Card.id.notin_(exclude))
-    return (q.filter(CardState.due <= utcnow()).order_by(CardState.due).first()
-            or q.order_by(db.func.random()).first())
+    cfg = settings.get()
+    q = Card.query.join(CardState).filter(Card.id.notin_(exclude), Card.type.in_(cfg["types"]))
+    due = q.filter(CardState.due <= utcnow())
+    if new_today() >= cfg["new_per_day"]:  # daily limit reached: only cards already seen are due
+        due = due.filter(Card.id.in_(db.select(ReviewLog.card_id)))
+    return due.order_by(CardState.due).first() or q.order_by(db.func.random()).first()
+
+
+def new_today():
+    """Cards whose first-ever review happened since local midnight."""
+    midnight = utcnow().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    first = db.select(ReviewLog.card_id).group_by(ReviewLog.card_id).having(db.func.min(ReviewLog.reviewed_at) >= midnight)
+    return db.session.scalar(db.select(db.func.count()).select_from(first.subquery()))
 
 
 def review(card, grade, response_ms=None, source="feed", session_id=None):

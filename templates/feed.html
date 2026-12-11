@@ -34,7 +34,7 @@
 </div>
 {% endif %}
 
-<div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-labelledby="quiz-q" hidden>
+<div class="quiz" id="quiz" data-min="{{ quiz.quiz_min_s }}" data-max="{{ quiz.quiz_max_s }}" role="dialog" aria-modal="true" aria-labelledby="quiz-q" hidden>
   <div class="quiz-card">
     <p class="quiz-q" id="quiz-q"></p>
     <p class="quiz-a" id="quiz-answer" hidden><span id="quiz-a"></span></p>

@@ -4,7 +4,7 @@
   const overlay = document.getElementById("quiz");
   if (!overlay || !window.Feed) return;
 
-  const MIN_S = 45, MAX_S = 120;   // random watch-time gap between quizzes
+  const MIN_S = +overlay.dataset.min || 45, MAX_S = +overlay.dataset.max || 120;   // random watch-time gap between quizzes
   const OVERDUE_S = 30;            // no natural pause by then: interrupt anyway
   const MAX_PER_SESSION = 10;
   const SNOOZE_S = 60;
