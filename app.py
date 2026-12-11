@@ -10,24 +10,26 @@ LEGACY_JSON = "flashcards.json"
 
 
 def import_legacy_json(path=LEGACY_JSON):
-    """One-time import of the old flashcards.json into an empty database."""
-    if Card.query.first() or not os.path.exists(path):
+    """Add cards from flashcards.json that aren't in the database yet (matched on question text)."""
+    if not os.path.exists(path):
         return 0
     with open(path, "r", encoding="utf-8") as f:
         legacy = json.load(f)
     deck = Deck.query.first() or Deck(name="Default")
     db.session.add(deck)
     db.session.flush()
-    seen = set()
+    seen = {c.question.strip().lower() for c in Card.query}
+    added = 0
     for item in legacy:
         q, a = item.get("question", "").strip(), item.get("answer", "").strip()
         if q and a and q.lower() not in seen:
             seen.add(q.lower())
+            added += 1
             card = Card(deck_id=deck.id, question=q, answer=a)
             card.state = CardState()
             db.session.add(card)
     db.session.commit()
-    return len(seen)
+    return added
 
 
 def add_missing_columns():
@@ -56,6 +58,8 @@ def create_app(config=None):
     app.register_blueprint(cards_bp)
     from blueprints.feed import bp as feed_bp
     app.register_blueprint(feed_bp)
+    from blueprints.api import bp as api_bp
+    app.register_blueprint(api_bp)
 
     with app.app_context():
         db.create_all()

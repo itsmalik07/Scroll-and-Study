@@ -189,3 +189,29 @@ def test_video_delete_json_bulk_and_clear():
     with app.app_context():
         assert Video.query.count() == 1
     assert c.post("/videos/clear").get_json() == {"deleted_count": 1}
+
+
+def test_next_card_and_review_flow(client):
+    assert client.get("/api/next-card").get_json() == {"card": None}
+    a, b = add(client, "q1", "a1"), add(client, "q2", "a2")
+    got = client.get(f"/api/next-card?exclude={a}").get_json()["card"]
+    assert got["id"] == b
+    assert client.post("/api/review", json={"card_id": a, "grade": 5}).status_code == 400
+    assert client.post("/api/review", json={"card_id": a, "grade": 2, "response_ms": 900}).status_code == 200
+    state = db.session.get(Card, a).state
+    assert state.interval_days == 1 and state.reps == 1
+    client.post("/api/review", json={"card_id": a, "grade": 0})
+    assert db.session.get(Card, a).state.lapses == 1
+    # a reviewed-good card is no longer due, so the still-due card comes first
+    assert client.get("/api/next-card").get_json()["card"]["id"] == b
+
+
+def test_legacy_import_adds_only_new_cards(client, tmp_path):
+    import json
+    from app import import_legacy_json
+    f = tmp_path / "f.json"
+    f.write_text(json.dumps([{"question": "q1", "answer": "a"}]))
+    assert import_legacy_json(str(f)) == 1
+    f.write_text(json.dumps([{"question": "Q1", "answer": "a"}, {"question": "q2", "answer": "b"}]))
+    assert import_legacy_json(str(f)) == 1
+    assert Card.query.count() == 2
