@@ -2,7 +2,7 @@ import json
 import os
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, abort, request
 
 from models import Card, CardState, Deck, User, db
 
@@ -39,6 +39,10 @@ def add_missing_columns():
     for name in ("channel_id", "channel_title"):
         if name not in existing:
             db.session.execute(text(f"ALTER TABLE video ADD COLUMN {name} VARCHAR NOT NULL DEFAULT ''"))
+    # Two concurrent feed loads could both insert the same video; drop old copies, then forbid new ones.
+    db.session.execute(text("DELETE FROM video WHERE id NOT IN "
+                            "(SELECT MIN(id) FROM video GROUP BY source_type, source_id)"))
+    db.session.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_video_source ON video (source_type, source_id)"))
     db.session.commit()
 
 
@@ -54,6 +58,13 @@ def create_app(config=None):
 
     db.init_app(app)
 
+    @app.before_request
+    def reject_cross_site_posts():
+        # Another website must not be able to post to this local app (CSRF).
+        origin = request.headers.get("Origin")
+        if request.method == "POST" and origin and origin != request.host_url.rstrip("/"):
+            abort(403)
+
     from blueprints.cards import bp as cards_bp
     app.register_blueprint(cards_bp)
     from blueprints.feed import bp as feed_bp
@@ -67,7 +78,7 @@ def create_app(config=None):
         if User.query.first() is None:
             db.session.add(User(id=1))
             db.session.commit()
-        if not app.config.get("TESTING"):
+        if not app.config.get("TESTING") and Card.query.first() is None:  # first run only
             import_legacy_json()
     return app
 

@@ -7,8 +7,11 @@ import re
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+
+from sqlalchemy.exc import IntegrityError
 
 from models import FetchLog, Video, db, utcnow
 
@@ -93,6 +96,16 @@ def _mark_fetched(key):
         log.fetched_at = utcnow()
 
 
+@contextmanager
+def _commit_unless_raced():
+    """Commit on exit. If a concurrent request stored the same videos first, drop our copy."""
+    try:
+        yield
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+
+
 def _store(entries, topic=""):
     known = {v.source_id for v in Video.query.filter_by(source_type="youtube")}
     added = 0
@@ -115,16 +128,16 @@ def refresh_channels(channels=None, force=False, fetcher=fetch_channel):
     if stale:
         with ThreadPoolExecutor(max_workers=min(len(stale), 6)) as pool:
             futures = {c: pool.submit(fetcher, c) for c in stale}
-        for c, fut in futures.items():
-            try:
-                entries = fut.result()
-            except Exception as exc:  # network error, bad XML, removed channel
-                result["errors"][c] = str(exc)
-                continue
-            result["added"] += _store(entries)
-            _mark_fetched(keys[c])
-            result["fetched"].append(c)
-        db.session.commit()
+        with _commit_unless_raced():
+            for c, fut in futures.items():
+                try:
+                    entries = fut.result()
+                except Exception as exc:  # network error, bad XML, removed channel
+                    result["errors"][c] = str(exc)
+                    continue
+                result["added"] += _store(entries)
+                _mark_fetched(keys[c])
+                result["fetched"].append(c)
     return result
 
 
@@ -142,7 +155,7 @@ def refresh_search(query, force=False, fetcher=fetch_search):
         entries = fetcher(query, api_key)
     except Exception as exc:
         raise ShortsError(f"Search failed: {exc}") from exc
-    added = _store(entries, topic=query)
-    _mark_fetched(key)
-    db.session.commit()
+    with _commit_unless_raced():
+        added = _store(entries, topic=query)
+        _mark_fetched(key)
     return {"added": added, "fetched": [key], "skipped": [], "errors": {}}

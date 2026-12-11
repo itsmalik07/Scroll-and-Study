@@ -215,3 +215,38 @@ def test_legacy_import_adds_only_new_cards(client, tmp_path):
     f.write_text(json.dumps([{"question": "Q1", "answer": "a"}, {"question": "q2", "answer": "b"}]))
     assert import_legacy_json(str(f)) == 1
     assert Card.query.count() == 2
+
+
+def test_cross_site_post_rejected(client):
+    add(client, "q", "a")
+    cid = Card.query.first().id
+    assert client.post(f"/delete/{cid}", headers={"Origin": "http://evil.example"}).status_code == 403
+    assert Card.query.count() == 1
+    assert client.post(f"/delete/{cid}", headers={"Origin": "http://localhost"}).status_code == 302
+
+
+def test_video_unique_index_and_dedupe(client):
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+    from app import add_missing_columns
+    db.session.add(Video(source_id="a" * 11))
+    db.session.commit()
+    db.session.add(Video(source_id="a" * 11))
+    with pytest.raises(IntegrityError):
+        db.session.commit()
+    db.session.rollback()
+    # an old database with duplicates is cleaned up before the index is created
+    db.session.execute(text("DROP INDEX uq_video_source"))
+    db.session.add(Video(source_id="a" * 11))
+    db.session.commit()
+    add_missing_columns()
+    assert Video.query.count() == 1
+
+
+def test_concurrent_duplicate_store_is_ignored(client, monkeypatch):
+    db.session.add(Video(source_id="a" * 11))
+    db.session.commit()
+    # _store checked "known" before the other request committed, so it inserts a duplicate
+    monkeypatch.setattr(shorts, "_store", lambda entries, topic="": db.session.add(Video(source_id="a" * 11)) or 1)
+    shorts.refresh_channels([CH], fetcher=lambda c: [])  # must not raise
+    assert Video.query.count() == 1
