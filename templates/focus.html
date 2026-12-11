@@ -15,8 +15,10 @@
 {% block body %}
 
 <!---show flashcards into website--->
+<h1>Focus</h1>
+<p class="lead">One card at a time. Reveal the answer when you are ready.</p>
 {% if flashcards %}
-
+<div class="focus-list">
 {% for card in flashcards %}
 
 <div class="card">
@@ -33,11 +35,10 @@
 Show Answer
 </button>
 
-<br><br>
-
 </div>
 
 {% endfor %}
+</div>
 
 {% else %}
 <p class="empty">No cards to focus on yet.</p>

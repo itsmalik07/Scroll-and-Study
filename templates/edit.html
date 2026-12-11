@@ -8,50 +8,19 @@
 
 {% block body %}
 
-<h2>Edit Flashcard</h2>
+<h1>Edit flashcard</h1>
 
-<form method="POST">
-
-<label>Question:</label>
-
-<br>
-
-<textarea
-name="question"
-rows="4"
-cols="40">{{ card.question }}</textarea>
-
-<br><br>
-
-<label>Answer:</label>
-
-<br>
-
-<textarea
-name="answer"
-rows="4"
-cols="40">{{ card.answer }}</textarea>
-
-<br><br>
-
-<label>Tags (comma separated):</label>
-
-<br>
-
-<input name="tags" value="{{ card.tags }}">
-
-<br><br>
-
-<button type="submit">
-Save Changes
-</button>
-
+<form method="POST" class="panel">
+<div class="field"><label for="question">Question</label>
+<textarea id="question" name="question" rows="4">{{ card.question }}</textarea></div>
+<div class="field"><label for="answer">Answer</label>
+<textarea id="answer" name="answer" rows="4">{{ card.answer }}</textarea></div>
+<div class="field"><label for="tags">Tags (comma separated)</label>
+<input id="tags" name="tags" value="{{ card.tags }}" style="width:100%"></div>
+<div class="actions">
+<button type="submit" class="primary">Save Changes</button>
+<a href="{{ url_for('cards.index') }}"><button type="button">Cancel</button></a>
+</div>
 </form>
-
-<br>
-
-<a href="{{ url_for('cards.index') }}">
-<button>Cancel</button>
-</a>
 
 {% endblock %}

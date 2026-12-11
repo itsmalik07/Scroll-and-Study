@@ -2,13 +2,6 @@
 
 {% block head %}
 <title>Stats</title>
-<style>
-.stats { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 16px 0; }
-.stats div { border: 1px solid #ccc; border-radius: 8px; padding: 10px 16px; }
-.stats b { display: block; font-size: 1.6em; }
-.chart { display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: 120px; }
-.chart span { width: 18px; background: #4a7; min-height: 2px; }
-</style>
 {% endblock %}
 
 {% block body %}
@@ -34,5 +27,5 @@
 {% for name, n in s.mastery.items() %}<div><b>{{ n }}</b>{{ name }}</div>{% endfor %}
 </div>
 
-<a href="{{ url_for('cards.index') }}"><button>Back</button></a>
+<p style="margin-top:40px"><a href="{{ url_for('cards.index') }}"><button>Back</button></a></p>
 {% endblock %}

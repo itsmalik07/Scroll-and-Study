@@ -19,9 +19,14 @@ href="{{ url_for('static', filename='Main.css') }}">
 
     
 
-<body align="center">
+<body>
 
-<header></header>
+<header class="nav"><nav class="nav-inner">
+<a class="brand" href="{{ url_for('cards.index') }}">Scroll &amp; Study</a>
+{% for ep, label in [('cards.index','Cards'),('feed.feed','Feed'),('cards.focus','Focus'),('feed.videos','Videos'),('stats.stats','Stats'),('settings.page','Settings')] %}
+<a href="{{ url_for(ep) }}" {% if request.endpoint == ep %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav></header>
 
 {% with messages = get_flashed_messages() %}{% for m in messages %}<p class="flash">{{ m }}</p>{% endfor %}{% endwith %}
 

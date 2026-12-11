@@ -10,74 +10,46 @@
 
 {% block body %}
 
-<h1>Welcome</h1>
+<h1>Scroll &amp; Study</h1>
+<p class="lead">Turn your notes into flashcards, then study them between videos.</p>
 
-<p>Welcome to Scroll & Study!</p>
-
-<form method="POST">
-
-<textarea
-    name="user_input"
-    rows="5"
-    cols="40"
-    placeholder="Type something...">
-</textarea>
-
-<br>
-
-<input name="deck" list="deck-names" placeholder="Deck (blank = first deck)">
+<form method="POST" class="panel">
+<label class="field" for="user_input"><span>Add a question or topic</span></label>
+<textarea id="user_input" name="user_input" rows="4" placeholder="Type something..."></textarea>
+<div class="form-row" style="margin-top:16px">
+<input name="deck" list="deck-names" placeholder="Deck (blank = first deck)" aria-label="Deck">
 <datalist id="deck-names">{% for d in decks %}<option value="{{ d.name }}">{% endfor %}</datalist>
-
-<br><br>
-
-<button type="submit">Add question</button>
-
+<button type="submit" class="primary">Add question</button>
+</div>
 </form>
 
-<a href="{{ url_for('feed.feed') }}">
-<button>Scroll Feed</button>
-</a>
-
-<a href="{{ url_for('feed.videos') }}">
-<button>Manage Videos</button>
-</a>
-
-<a href="{{ url_for('settings.page') }}">
-<button>Settings</button>
-</a>
-
-<a href="{{ url_for('stats.stats') }}">
-<button>Stats</button>
-</a>
-
-<a href="{{ url_for('cards.focus') }}">
-<button>Focus Mode</button>
-</a>
-
-<form method="GET">
-<select name="deck">
+<h2>Your cards</h2>
+<form method="GET" class="form-row">
+<select name="deck" aria-label="Deck filter">
 <option value="">All decks</option>
 {% for d in decks %}<option value="{{ d.id }}" {{ 'selected' if d.id == deck_id }}>{{ d.name }}</option>{% endfor %}
 </select>
-<input name="q" value="{{ q }}" placeholder="Search cards or tags">
+<input name="q" value="{{ q }}" placeholder="Search cards or tags" aria-label="Search">
 <button type="submit">Filter</button>
 </form>
 
+<div class="actions" style="margin-bottom:24px">
 {% if deck_id %}
 <form method="POST" action="{{ url_for('cards.delete_deck', deck_id=deck_id) }}" onsubmit="return confirm('Delete this deck and all its cards?')">
-<button type="submit">Delete this deck</button>
+<button type="submit" class="danger-text">Delete this deck</button>
 </form>
 {% endif %}
-
-<form method="POST" action="{{ url_for('cards.import_cards') }}" enctype="multipart/form-data">
+<form method="POST" action="{{ url_for('cards.import_cards') }}" enctype="multipart/form-data" class="actions">
 <input type="file" name="file" accept=".json" required>
 <button type="submit">Import JSON</button>
 <a href="{{ url_for('cards.export') }}">Export JSON</a>
 </form>
+</div>
 
 <!--this will show flashcard into website-->
 {% if flashcards %}
 
+<div class="cards">
 {% for card in flashcards %}
 
 <div class="card">
@@ -94,19 +66,20 @@
 Show Answer
 </button>
 
-<br><br>
-
-<form method="POST" action="{{ url_for('cards.delete', card_id=card.id) }}" style="display:inline">
+<div class="actions">
+<form method="POST" action="{{ url_for('cards.delete', card_id=card.id) }}">
 <button type="submit">Delete</button>
 </form>
 
 <a href="{{ url_for('cards.edit', card_id=card.id) }}">
 <button>Edit</button>
 </a>
+</div>
 
 </div>
 
 {% endfor %}
+</div>
 
 {% else %}
 <p class="empty">No cards yet. Generate some above or import a JSON file.</p>
