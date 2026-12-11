@@ -26,4 +26,4 @@ The phased plan (video feed, quiz interruption engine, spaced repetition, analyt
 ## Gotchas
 
 - `google-generativeai` is deprecated upstream (the import prints a FutureWarning). Migrate to `google.genai` before relying on it long-term.
-- `instance/data.db` is tracked in git. Running the app modifies it.
+- `instance/` is gitignored; the database is created on first run.
