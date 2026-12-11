@@ -67,6 +67,11 @@ def create_app(config=None):
         if request.method == "POST" and origin and origin != request.host_url.rstrip("/"):
             abort(403)
 
+    @app.context_processor
+    def inject_theme():
+        from services import settings
+        return {"theme": settings.theme()}
+
     @app.errorhandler(404)
     @app.errorhandler(403)
     @app.errorhandler(500)

@@ -10,4 +10,4 @@ def page():
     if request.method == "POST":
         flash(settings.save(request.form) or "Saved.")
         return redirect(url_for("settings.page"))
-    return render_template("settings.html", s=settings.get(), types=settings.TYPES)
+    return render_template("settings.html", s=settings.get(), types=settings.TYPES, themes=settings.THEMES)

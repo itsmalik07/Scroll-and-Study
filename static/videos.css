@@ -25,5 +25,5 @@
 .vselbar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; gap: .75rem;
   align-items: center; padding: .6rem 1rem; background: #111; color: #fff; border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
 .vselbar[hidden], #empty[hidden] { display: none; }
-.danger { background: var(--danger); color: #fff; border: 0; border-radius: 6px; padding: .4rem .8rem; cursor: pointer; }
+.danger { background: #dc2626; color: #fff; border: 0; border-radius: 6px; padding: .4rem .8rem; cursor: pointer; }
 .danger:disabled { opacity: .5; cursor: default; }
