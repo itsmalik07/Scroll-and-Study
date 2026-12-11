@@ -5,7 +5,8 @@ import re
 import time
 from collections import deque
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 
 MODEL_NAME = "gemini-2.5-flash-lite"
 TIMEOUT_SECONDS = 30
@@ -82,15 +83,12 @@ def generate_cards(text):
     if not key:
         raise GenerationError("GEMINI_API_KEY is not set.")
     _calls.append(now)
-    genai.configure(api_key=key)
-    model = genai.GenerativeModel(
-        MODEL_NAME,
-        generation_config={"response_mime_type": "application/json"},
-    )
     try:
-        resp = model.generate_content(
-            PROMPT.format(text=text),
-            request_options={"timeout": TIMEOUT_SECONDS},
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(api_version="v1beta", timeout=TIMEOUT_SECONDS * 1000))
+        resp = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=PROMPT.format(text=text),
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
         )
         cards = parse_cards(resp.text)
     except Exception as exc:  # network, quota, blocked response

@@ -351,14 +351,14 @@ def test_generation_rate_limit_and_cache(monkeypatch):
     from services import generation
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     generation._calls.clear(); generation._cache.clear()
-    monkeypatch.setattr(generation.genai, "configure", lambda **k: None)
     calls = []
-    class M:
-        def __init__(self, *a, **k): pass
+    class C:
+        def __init__(self, *a, **k):
+            self.models = self
         def generate_content(self, *a, **k):
             calls.append(1)
             return type("R", (), {"text": '[{"question":"Q","answer":"A"}]'})()
-    monkeypatch.setattr(generation.genai, "GenerativeModel", M)
+    monkeypatch.setattr(generation.genai, "Client", C)
     generation.generate_cards("t"); generation.generate_cards("t")
     assert len(calls) == 1  # cached
     for i in range(generation.MAX_CALLS_PER_MINUTE):
