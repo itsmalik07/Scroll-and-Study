@@ -292,3 +292,28 @@ def test_next_card_includes_type_and_choices(client):
     add_cards([{"question": "q", "answer": "a", "type": "choice", "choices": ["a", "b"], "tags": ""}], default_deck())
     card = client.get("/api/next-card").get_json()["card"]
     assert card["type"] == "choice" and card["choices"] == ["a", "b"]
+
+
+def test_streak():
+    from datetime import date, timedelta
+    from services.stats import streak
+    t = date(2026, 1, 10)
+    assert streak({t, t - timedelta(1), t - timedelta(2)}, t) == 3
+    assert streak({t - timedelta(1)}, t) == 1   # not yet reviewed today: streak still alive
+    assert streak({t - timedelta(2)}, t) == 0
+
+
+def test_session_and_stats_flow(client):
+    a = add(client, "q1", "a1")
+    sid = client.post("/api/session").get_json()["id"]
+    client.post(f"/api/session/{sid}", json={"watch_seconds": 120, "study_seconds": 30})
+    client.post(f"/api/session/{sid}", json={"watch_seconds": -5, "study_seconds": "x"})  # ignored
+    client.post("/api/review", json={"card_id": a, "grade": 2, "session_id": sid})
+    client.post("/api/review", json={"card_id": a, "grade": 0})
+    from datetime import date
+    from services.stats import summary
+    s = summary(date.today())
+    assert (s["reviews"], s["accuracy"], s["today"], s["streak"]) == (2, 50, 2, 1)
+    assert (s["watch_seconds"], s["study_seconds"], s["sessions"]) == (120, 30, 1)
+    assert sum(s["mastery"].values()) == 1
+    assert client.get("/stats").status_code == 200

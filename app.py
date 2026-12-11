@@ -71,6 +71,8 @@ def create_app(config=None):
     app.register_blueprint(feed_bp)
     from blueprints.api import bp as api_bp
     app.register_blueprint(api_bp)
+    from blueprints.stats import bp as stats_bp
+    app.register_blueprint(stats_bp)
 
     with app.app_context():
         db.create_all()

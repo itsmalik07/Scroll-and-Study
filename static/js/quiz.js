@@ -13,6 +13,16 @@
   const buttons = () => Array.from(overlay.querySelectorAll("button, input")).filter((el) => el.offsetParent !== null);
   const norm = (t) => t.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
   const asked = [];
+  let watchTotal = 0, studyTotal = 0, sessionId = null;
+  fetch("/api/session", { method: "POST" }).then((r) => r.json()).then((d) => { sessionId = d.id; }).catch(() => {});
+  // Running totals, so a repeated or lost beat is harmless. keepalive lets it finish while the page unloads.
+  function beat() {
+    if (sessionId === null) return;
+    fetch("/api/session/" + sessionId, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ watch_seconds: Math.round(watchTotal), study_seconds: Math.round(studyTotal) }) }).catch(() => {});
+  }
+  window.addEventListener("pagehide", beat);
+  setInterval(beat, 30000);
   let watched = 0, target = rand(), streak = 0, open = false, shownAt = 0, card = null, lastTick = null;
 
   function rand() { return MIN_S + Math.random() * (MAX_S - MIN_S); }
@@ -22,7 +32,7 @@
   // Only time the video is really playing counts (not paused, hidden, or in a quiz).
   window.addEventListener("feed:timeupdate", (e) => {
     const now = performance.now();
-    if (e.detail.playing && !open && lastTick !== null) watched += Math.min((now - lastTick) / 1000, 1);
+    if (e.detail.playing && !open && lastTick !== null) { const dt = Math.min((now - lastTick) / 1000, 1); watched += dt; watchTotal += dt; }
     lastTick = now;
     if (watched >= target + OVERDUE_S) ask();
   });
@@ -78,6 +88,8 @@
   $("#quiz-next").addEventListener("click", () => submit(pending));
 
   function close(nextGap) {
+    studyTotal += (performance.now() - shownAt) / 1000;
+    beat();
     overlay.hidden = true;
     open = false; watched = 0; target = nextGap; lastTick = null;
     Feed.resume("quiz");
@@ -97,7 +109,7 @@
   function submit(grade) {
     fetch("/api/review", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ card_id: card.id, grade, response_ms: Math.round(performance.now() - shownAt) }),
+      body: JSON.stringify({ card_id: card.id, session_id: sessionId, grade, response_ms: Math.round(performance.now() - shownAt) }),
     }).catch(() => {});  // shortcut: a failed review POST is dropped, add a retry queue if offline use matters
     streak = grade >= 2 ? streak + 1 : 0;
     close(gap());
@@ -108,6 +120,12 @@
 
   overlay.addEventListener("keydown", (e) => {
     if (e.key === "Escape") return snooze();
+    // 1-4 answers: grade a flip card (once revealed) or pick a multiple-choice option.
+    const n = Number(e.key) - 1;
+    if (n >= 0 && n < 4 && e.target.tagName !== "INPUT") {
+      const target = $("#quiz-grades").hidden ? $("#quiz-choices").children[n] : $("#quiz-grades").children[n];
+      if (target && target.offsetParent !== null) target.click();
+    }
     if (e.key !== "Tab") return;  // focus trap
     const b = buttons(), first = b[0], last = b[b.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }

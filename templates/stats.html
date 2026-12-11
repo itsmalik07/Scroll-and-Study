@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block head %}
+<title>Stats</title>
+<style>
+.stats { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 16px 0; }
+.stats div { border: 1px solid #ccc; border-radius: 8px; padding: 10px 16px; }
+.stats b { display: block; font-size: 1.6em; }
+.chart { display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: 120px; }
+.chart span { width: 18px; background: #4a7; min-height: 2px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<h1>Stats</h1>
+<div class="stats">
+<div><b>{{ s.streak }}</b>day streak</div>
+<div><b>{{ s.today }}</b>reviewed today</div>
+<div><b>{{ s.reviews }}</b>reviews total</div>
+<div><b>{{ s.accuracy if s.accuracy is not none else "–" }}{{ "%" if s.accuracy is not none }}</b>accuracy</div>
+<div><b>{{ s.sessions }}</b>sessions</div>
+<div><b>{{ (s.watch_seconds / 60) | round(1) }} min</b>watching</div>
+<div><b>{{ (s.study_seconds / 60) | round(1) }} min</b>studying</div>
+</div>
+
+<h2>Last 14 days</h2>
+{% set top = s.chart | map(attribute=1) | max or 1 %}
+<div class="chart" role="img" aria-label="Reviews per day">
+{% for day, n in s.chart %}<span style="height: {{ (100 * n / top) | round }}%" title="{{ day }}: {{ n }}"></span>{% endfor %}
+</div>
+
+<h2>Card mastery</h2>
+<div class="stats">
+{% for name, n in s.mastery.items() %}<div><b>{{ n }}</b>{{ name }}</div>{% endfor %}
+</div>
+
+<a href="{{ url_for('cards.index') }}"><button>Back</button></a>
+{% endblock %}

@@ -10,7 +10,7 @@ def next_card(exclude=()):
             or q.order_by(db.func.random()).first())
 
 
-def review(card, grade, response_ms=None, source="feed"):
+def review(card, grade, response_ms=None, source="feed", session_id=None):
     """SM-2. grade: 0 again, 1 hard, 2 good, 3 easy."""
     s = card.state or CardState()
     card.state = s
@@ -25,5 +25,5 @@ def review(card, grade, response_ms=None, source="feed"):
     s.ease = max(1.3, s.ease + (-0.3, -0.15, 0, 0.15)[grade])
     # again = retry in 10 minutes, still inside the same session
     s.due = utcnow() + (timedelta(minutes=10) if grade == 0 else timedelta(days=s.interval_days))
-    db.session.add(ReviewLog(card_id=card.id, grade=grade, response_ms=response_ms, source=source))
+    db.session.add(ReviewLog(card_id=card.id, session_id=session_id, grade=grade, response_ms=response_ms, source=source))
     db.session.commit()
